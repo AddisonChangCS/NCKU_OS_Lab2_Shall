@@ -31,13 +31,30 @@ void launch_process(process *p, int infile, int outfile, int background)
    /* TODO [3-1] A background process whose stdin is still the terminal
        (no pipe, no "<") reads from /dev/null instead. */
 
-   /* TODO [2-1] Redirect p->infile onto fd 0 and p->outfile onto fd 1.
-       If open() fails, perror(filename) and _exit(1). */
+   /* Redirect p->infile onto fd 0 and p->outfile onto fd 1.
+      If open() fails, perror(filename) and _exit(1). */
+   int fd_in, fd_out;
+   if(p->infile){
+      if((fd_in=open(p->infile, O_RDONLY)) < 0){
+         perror(p->infile);
+         _exit(1);
+      }
+      dup2(fd_in, STDIN_FILENO);
+      close(fd_in);
+   }
+   if(p->outfile){
+      if((fd_out=open(p->outfile, O_WRONLY | O_CREAT | O_TRUNC, 0644)) < 0){
+         perror(p->outfile);
+         _exit(1);
+      }
+      dup2(fd_out, STDOUT_FILENO);
+      close(fd_out);
+   }
 
    /* Run the program with execvp(). If it returns, it failed:
       print "<name>: command not found" to stderr and _exit(127). */
    execvp(p->argv[0], p->argv);
-   fprintf(stderr, "%s: command not found", p->argv[0]);
+   fprintf(stderr, "%s: command not found\n", p->argv[0]);
    _exit(127);
 }
 
