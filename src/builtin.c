@@ -27,10 +27,25 @@ static int builtin_pwd(char **argv)
 /* Change the shell's working directory. Returns the exit status ($?). */
 static int builtin_cd(char **argv)
 {
-    /* TODO [1-2] chdir() here, in the shell itself: argv[1], or getenv("HOME")
+    /* chdir() here, in the shell itself: argv[1], or getenv("HOME")
        when there is no argument ("cd: HOME not set" if it is missing).
        On failure perror("cd") and return 1; on success return 0.
        Write your code above the provided fallback lines below. */
+    const char* target=argv[1];
+    if(target==NULL){
+        target=getenv("HOME");
+        if(target==NULL){ //Home is null
+            fprintf(stderr, "cd: HOME not set\n");
+            perror("cd");
+            return 1;
+        }
+    }
+    if(chdir(target)!=0){
+        perror("cd");
+        return 1;
+    }
+    return 0;
+
     /* (provided) fallback: reached only if your code above does not return */
     (void) argv;
     return 1;
