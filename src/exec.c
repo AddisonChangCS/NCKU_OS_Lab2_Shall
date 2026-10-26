@@ -25,8 +25,12 @@ int exit_code(int status)
  */
 void launch_process(process *p, int infile, int outfile, int background)
 {
-   /* TODO [2-2] If infile / outfile is a pipe end, dup2() it onto fd 0 / fd 1
-       and close the original. */
+   /* If infile / outfile is a pipe end, dup2() it onto fd 0 / fd 1
+      and close the original. */
+   dup2(infile, STDIN_FILENO);
+   if(infile!=STDIN_FILENO) close(infile);
+   dup2(outfile, STDOUT_FILENO);
+   if(outfile!=STDOUT_FILENO) close(outfile);
 
    /* TODO [3-1] A background process whose stdin is still the terminal
        (no pipe, no "<") reads from /dev/null instead. */
@@ -65,22 +69,37 @@ void launch_job(job *j)
    int outfile = STDOUT_FILENO; /* (provided) */
 
    for (process *p = j->first_process; p; p = p->next) { /* (provided) */
-      /* TODO [2-2] If another process follows, create a pipe (int mypipe[2])
+      
+      /* If another process follows, create a pipe (int mypipe[2])
          and use its write end as outfile; otherwise outfile is stdout. */
-
+      int pipefd[2];
+      if(p->next){
+         pipe(pipefd);
+         outfile=pipefd[1];
+      }
+      else{
+         outfile=STDOUT_FILENO;
+      }
+      
       pid_t pid = -1; /* (provided) */
       /* fork() a child and store its pid in p->pid. */
       pid=fork();
       p->pid=pid;
       if (pid == 0) { /* (provided) the child */
-            /* TODO [2-2] The pipe's read end belongs to the NEXT process:
-               close it here. */
+         /* The pipe's read end belongs to the NEXT process:
+            close it here. */
+         if(p->next)close(pipefd[0]);
          launch_process(p, infile, outfile, j->bg); /* (provided) */
          _exit(1); /* (provided) launch_process() must not return */
       }
-        /* TODO [2-2] In the shell, close the pipe ends it no longer needs, and
-           make the pipe's read end the next process's input: store it in
-           the local variable infile (not p->infile, the "<" file name). */
+      /* In the shell, close the pipe ends it no longer needs, and
+         make the pipe's read end the next process's input: store it in
+         the local variable infile (not p->infile, the "<" file name). */
+      if(infile!=STDIN_FILENO) close(infile);
+      if(p->next){
+      close(pipefd[1]);
+      infile=pipefd[0];
+      }
    }
 
     /* TODO [3-1] Do not wait for a background job:
