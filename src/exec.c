@@ -32,8 +32,13 @@ void launch_process(process *p, int infile, int outfile, int background)
    dup2(outfile, STDOUT_FILENO);
    if(outfile!=STDOUT_FILENO) close(outfile);
 
-   /* TODO [3-1] A background process whose stdin is still the terminal
-       (no pipe, no "<") reads from /dev/null instead. */
+   /* A background process whose stdin is still the terminal
+      (no pipe, no "<") reads from /dev/null instead. */
+   if(background && infile==STDIN_FILENO){
+      int devnull=open("/dev/null", O_RDONLY);
+      dup2(devnull, STDIN_FILENO);
+      close(devnull);
+   }
 
    /* Redirect p->infile onto fd 0 and p->outfile onto fd 1.
       If open() fails, perror(filename) and _exit(1). */
@@ -102,8 +107,13 @@ void launch_job(job *j)
       }
    }
 
-    /* TODO [3-1] Do not wait for a background job:
-       call report_background_job(j), set last_status to 0 and return. */
+   /* Do not wait for a background job:
+      call report_background_job(j), set last_status to 0 and return. */
+   if(j->bg){
+      report_background_job(j);
+      last_status=0;
+      return;
+   }
 
    wait_for_job(j); /* (provided) */
 }
@@ -123,9 +133,6 @@ void wait_for_job(job *j)
          last_status=exit_code(status);
       }
    }
-
-    /* TODO [2-3] For a pipeline, $? is the status of the LAST process:
-       overwrite the value set by [1-1] above. */
 }
 
 /* Reap every background process that has finished, without blocking. */
