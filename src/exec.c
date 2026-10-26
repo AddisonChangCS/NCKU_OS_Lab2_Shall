@@ -27,11 +27,14 @@ void launch_process(process *p, int infile, int outfile, int background)
 {
    /* If infile / outfile is a pipe end, dup2() it onto fd 0 / fd 1
       and close the original. */
-   dup2(infile, STDIN_FILENO);
-   if(infile!=STDIN_FILENO) close(infile);
-   dup2(outfile, STDOUT_FILENO);
-   if(outfile!=STDOUT_FILENO) close(outfile);
-
+   if(infile!=STDIN_FILENO){
+      dup2(infile, STDIN_FILENO);
+      close(infile);
+   } 
+   if(outfile!=STDOUT_FILENO){
+      dup2(outfile, STDOUT_FILENO);
+      close(outfile);
+   }
    /* A background process whose stdin is still the terminal
       (no pipe, no "<") reads from /dev/null instead. */
    if(background && infile==STDIN_FILENO){
@@ -138,6 +141,11 @@ void wait_for_job(job *j)
 /* Reap every background process that has finished, without blocking. */
 void update_bg_jobs(void)
 {
-    /* TODO [3-2] Loop waitpid(-1, &status, WNOHANG) and pass each pid to
-       mark_process_status(); stop when it returns 0 or -1. */
+   /* Loop waitpid(-1, &status, WNOHANG) and pass each pid to
+      mark_process_status(); stop when it returns 0 or -1. */
+   int status, pid;
+   while ((pid=waitpid(-1, &status, WNOHANG)) > 0)
+   {
+      mark_process_status(pid, status);
+   }
 }
